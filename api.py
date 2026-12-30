@@ -21,6 +21,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 MODEL = "gemini-3.5-flash-lite"
+FALLBACK_MODEL = "gemini-3.1-flash-lite"  # used when MODEL fails
 FOLDER = Path(__file__).parent
 REQUESTS = FOLDER / "requests.json"
 FIELDS = ("num_people", "date", "time", "end_time", "room")  # values that must come from the user
@@ -82,6 +83,7 @@ FINISH = types.FunctionDeclaration(
 
 
 def instructions(req: AgentRequest) -> str:
+    rooms = ", ".join(read_json(FOLDER / "rooms.json").get(req.company, []))
     return f"""You are a scheduler agent that manages room bookings for {req.user} from {req.company}.
 The user's current local time is {req.date_time:%A, %Y-%m-%d %H:%M}.
 - Use the tools for every request. Never make up meetings or ids.
@@ -90,6 +92,8 @@ The user's current local time is {req.date_time:%A, %Y-%m-%d %H:%M}.
   Never guess or assume a value, and never pick one for the user. Ask for everything that is missing or unclear,
   including am or pm. In quotes, copy the user's exact words for each value.
 - If the latest message starts a new request, do not reuse values from the older one.
+- The only rooms {req.company} can book are: {rooms}. If the user gives no room or another
+  room, tell them these names and ask. Never choose one for them.
 - Rooms are open Monday to Friday, 09:00 to 18:00. A booking can be shorter than
   2 hours but never longer. If the user asks for more, tell them the limit and ask again.
   If they give no end time or duration, ask. Do not assume 2 hours.
@@ -175,15 +179,19 @@ async def ask_agent(req: AgentRequest, key: str) -> AgentResponse:
         ),
     )
 
+    models = [MODEL, FALLBACK_MODEL]
     for _ in range(10):  # at most 10 steps per request
-        try:
-            response = await app.state.gemini.aio.models.generate_content(
-                model=MODEL, contents=contents, config=config
-            )
-        except errors.APIError as e:
-            raise HTTPException(502, f"Gemini error: {e.message}")
-        except httpx2.HTTPError:
-            raise HTTPException(502, "Could not reach Gemini")
+        while True:
+            try:
+                response = await app.state.gemini.aio.models.generate_content(
+                    model=models[0], contents=contents, config=config
+                )
+                break
+            except (errors.APIError, httpx2.HTTPError) as e:
+                print(f"{models[0]} failed: {e!r}")
+                if len(models) == 1:
+                    raise HTTPException(502, "Gemini error: all models failed, please try again later")
+                models.pop(0)  # use the fallback for the rest of this request
         calls = response.function_calls or []
         if not calls:
             raise HTTPException(502, "Gemini returned no answer")
@@ -241,7 +249,11 @@ async def handle(req: AgentRequest, key: str) -> AgentResponse:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.gemini = genai.Client()  # reads the GEMINI_API_KEY environment variable
+    # Reads the GEMINI_API_KEY environment variable. Few retries, so the fallback starts soon.
+    app.state.gemini = genai.Client(http_options=types.HttpOptions(
+        timeout=20_000,  # ms per attempt
+        retry_options=types.HttpRetryOptions(attempts=2),
+    ))
     server = StdioServerParameters(
         command=sys.executable, args=[str(FOLDER / "meetings_server.py")]
     )

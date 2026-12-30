@@ -16,6 +16,7 @@ MAX_LENGTH = 2 * 60  # a booking can be shorter, but not longer
 
 mcp = MCPServer("meetings")
 DB = Path(__file__).with_name("meetings.json")
+ROOMS = Path(__file__).with_name("rooms.json")  # the rooms of each company
 LOCK = FileLock(f"{DB}.lock")  # only one booking change at a time
 
 People = Annotated[int, Field(ge=1, description="Number of people attending")]
@@ -32,7 +33,10 @@ Room = Annotated[str, Field(min_length=1, description="Room name without the wor
 
 
 def load() -> dict:
-    return json.loads(DB.read_text()) if DB.exists() else {}
+    meetings = json.loads(DB.read_text()) if DB.exists() else {}
+    for meeting in meetings.values():
+        meeting.setdefault("status", "booked")  # bookings saved before status existed
+    return meetings
 
 
 def save(meetings: dict) -> None:
@@ -51,6 +55,9 @@ def clean_room(room: str) -> str:
 
 
 def check_rules(meetings: dict, new: dict) -> None:
+    rooms = json.loads(ROOMS.read_text()).get(new["company"], [])
+    if new["room"] not in map(clean_room, rooms):
+        raise ToolError(f"There is no room {new['room']}. The rooms are: {', '.join(rooms)}")
     start, end = minutes(new["time"]), minutes(new["end_time"])
     if dt.date.fromisoformat(new["date"]).weekday() > 4:
         raise ToolError("Rooms are open Monday to Friday only")
@@ -61,7 +68,9 @@ def check_rules(meetings: dict, new: dict) -> None:
     if end - start > MAX_LENGTH:
         raise ToolError("A booking can be 2 hours at most")
     for m in meetings.values():
-        same_room = m["room"] == new["room"] and m["date"] == new["date"] and m["id"] != new["id"]
+        if m["id"] == new["id"] or m["status"] == "cancelled":
+            continue
+        same_room = all(m[k] == new[k] for k in ("company", "room", "date"))
         if same_room and start < minutes(m["end_time"]) and minutes(m["time"]) < end:
             raise ToolError(f"Room {new['room']} is already booked at that time")
 
@@ -72,13 +81,18 @@ def get_own(meetings: dict, meeting_id: str, company: str, user: str) -> dict:
         raise ToolError("No meeting with that id")
     if meeting["created_by"] != user:
         raise ToolError(f"Only {meeting['created_by']}, who created this booking, can change or cancel it")
+    if meeting["status"] == "cancelled":
+        raise ToolError("This meeting is already cancelled")
     return meeting
 
 
 @mcp.tool()
-async def list_meetings(company: str) -> list[dict]:
-    """List the company's meetings, earliest first."""
-    own = [m for m in load().values() if m["company"] == company]
+async def list_meetings(company: str, include_cancelled: bool = False) -> list[dict]:
+    """List the company's meetings, earliest first. Cancelled ones only if the user asks for them."""
+    own = [
+        m for m in load().values()
+        if m["company"] == company and (include_cancelled or m["status"] != "cancelled")
+    ]
     return sorted(own, key=lambda m: (m["date"], m["time"]))
 
 
@@ -104,6 +118,7 @@ async def create_meeting(
             "room": clean_room(room),
             "created_by": user,
             "company": company,
+            "status": "booked",
         }
         check_rules(meetings, meeting)
         meetings[meeting["id"]] = meeting
@@ -145,11 +160,11 @@ async def change_meeting(
 
 @mcp.tool()
 async def cancel_meeting(company: str, user: str, meeting_id: str) -> dict:
-    """Cancel (delete) a meeting. Get the id from list_meetings."""
+    """Cancel a meeting. It stays saved, marked as cancelled. Get the id from list_meetings."""
     with LOCK:
         meetings = load()
         meeting = get_own(meetings, meeting_id, company, user)
-        del meetings[meeting_id]
+        meeting["status"] = "cancelled"
         save(meetings)
         return meeting
 
