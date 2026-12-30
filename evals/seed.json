@@ -1,0 +1,6 @@
+{
+  "m1": {"id": "m1", "num_people": 5, "date": "2026-12-31", "time": "16:00", "end_time": "18:00", "room": "A1", "created_by": "Aarav Sharma", "company": "Alder"},
+  "m2": {"id": "m2", "num_people": 3, "date": "2027-01-05", "time": "10:00", "end_time": "11:00", "room": "B2", "created_by": "Priya Nair", "company": "Alder"},
+  "m3": {"id": "m3", "num_people": 4, "date": "2027-01-05", "time": "14:00", "end_time": "15:00", "room": "C3", "created_by": "Karan Patel", "company": "Birch"},
+  "m4": {"id": "m4", "num_people": 2, "date": "2027-01-06", "time": "09:00", "end_time": "10:00", "room": "B2", "created_by": "Aarav Sharma", "company": "Alder"}
+}
