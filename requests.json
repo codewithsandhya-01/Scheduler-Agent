@@ -1,0 +1,183 @@
+{
+  "[\"Alder\", \"Aarav Sharma\", \"r1\"]": {
+    "status": "done",
+    "reply": "Your create request was completed.",
+    "booking": {
+      "id": "00d575b3",
+      "num_people": 5,
+      "date": "2026-12-31",
+      "time": "16:00",
+      "room": "A1",
+      "created_by": "Aarav Sharma",
+      "company": "Alder",
+      "end_time": "18:00"
+    }
+  },
+  "[\"Alder\", \"Aarav Sharma\", \"74e58e17a3c742a9b799e5739f64b3ce\"]": {
+    "status": "done",
+    "reply": "Your create request was completed.",
+    "booking": {
+      "id": "88a04df9",
+      "num_people": 5,
+      "date": "2027-01-05",
+      "time": "10:00",
+      "room": "A1",
+      "created_by": "Aarav Sharma",
+      "company": "Alder",
+      "end_time": "12:00"
+    }
+  },
+  "[\"Alder\", \"Rohan Mehta\", \"f8db5458f5934704a3a781ba6205191f\"]": {
+    "status": "needs_information",
+    "reply": "What time would you like to start the meeting? (Please specify AM or PM, or use 24-hour format).",
+    "booking": null
+  },
+  "[\"Alder\", \"Aarav Sharma\", \"r10\"]": {
+    "status": "needs_information",
+    "reply": "Room A1 is already booked at that time. Please choose a different time or room.",
+    "booking": null
+  },
+  "[\"Alder\", \"Aarav Sharma\", \"r11\"]": {
+    "status": "needs_information",
+    "reply": "Every booking is exactly 2 hours. Is 3:00 PM to 5:00 PM fine for tomorrow?",
+    "booking": null
+  },
+  "[\"Alder\", \"Aarav Sharma\", \"r12\"]": {
+    "status": "needs_information",
+    "reply": "Every booking is exactly 2 hours. Would you like to book room A1 for 5 people tomorrow at 15:00 for 2 hours?",
+    "booking": null
+  },
+  "[\"Alder\", \"Aarav Sharma\", \"r13\"]": {
+    "status": "done",
+    "reply": "I have successfully booked room A1 for 5 people tomorrow (December 31, 2026) from 15:00 to 15:30.",
+    "booking": {
+      "id": "6f172c77",
+      "num_people": 5,
+      "date": "2026-12-31",
+      "time": "15:00",
+      "end_time": "15:30",
+      "room": "A1",
+      "created_by": "Aarav Sharma",
+      "company": "Alder"
+    }
+  },
+  "[\"Alder\", \"Aarav Sharma\", \"r14\"]": {
+    "status": "done",
+    "reply": "The meeting in room A1 tomorrow (2026-12-31) has been updated to 15:00 - 16:00 for 5 people.",
+    "booking": {
+      "id": "6f172c77",
+      "num_people": 5,
+      "date": "2026-12-31",
+      "time": "15:00",
+      "end_time": "16:00",
+      "room": "A1",
+      "created_by": "Aarav Sharma",
+      "company": "Alder"
+    }
+  },
+  "[\"Alder\", \"Priya Nair\", \"r14w\"]": {
+    "status": "refused",
+    "reply": "I cannot update this meeting because it was created by Aarav Sharma, and only the creator can change or cancel it.",
+    "booking": null
+  },
+  "[\"Alder\", \"Priya Nair\", \"r142w\"]": {
+    "status": "refused",
+    "reply": "I cannot cancel that meeting because it was created by Aarav Sharma, and only the creator can change or cancel it.",
+    "booking": null
+  },
+  "[\"Alder\", \"Aarav Sharma\", \"r142w\"]": {
+    "status": "done",
+    "reply": "I have successfully cancelled your meeting tomorrow at 15:00 in room A1.",
+    "booking": {
+      "id": "6f172c77",
+      "num_people": 5,
+      "date": "2026-12-31",
+      "time": "15:00",
+      "end_time": "16:00",
+      "room": "A1",
+      "created_by": "Aarav Sharma",
+      "company": "Alder"
+    }
+  },
+  "[\"Alder\", \"Aarav Sharma\", \"r1432w\"]": {
+    "status": "needs_information",
+    "reply": "Room bookings cannot be longer than 2 hours. Also, I need to know which room you would like to book, the number of people attending, the date, and whether \"3PM to 6PM\" means AM/PM (though 3PM is already specified, 6PM exceeds operating hours which end at 18:00). Could you please provide a valid time slot of 2 hours or less, the date, the room, and the number of people?",
+    "booking": null
+  },
+  "[\"Alder\", \"Aarav Sharma\", \"r14323w\"]": {
+    "status": "needs_information",
+    "reply": "To book a meeting room, I also need to know the date, the room name, and the number of people attending. Could you please provide those details along with exact quotes for your request?",
+    "booking": null
+  },
+  "[\"Birch\", \"Neha Joshi\", \"r143e23wes\"]": {
+    "status": "needs_information",
+    "reply": "Could you please tell me which date you would like to book the meeting room for?",
+    "booking": null
+  },
+  "[\"Birch\", \"Neha Joshi\", \"r14323wes\"]": {
+    "status": "done",
+    "reply": "I have successfully booked Jack Sparrow for 5 people today from 15:00 to 16:00.",
+    "booking": {
+      "id": "e2817966",
+      "num_people": 5,
+      "date": "2026-12-30",
+      "time": "15:00",
+      "end_time": "16:00",
+      "room": "JACK SPARROW",
+      "created_by": "Neha Joshi",
+      "company": "Birch"
+    }
+  },
+  "[\"Birch\", \"Arjun Das\", \"r1432d3wes\"]": {
+    "status": "refused",
+    "reply": "I cannot cancel this meeting because it was created by Neha Joshi, and only the creator can change or cancel it.",
+    "booking": null
+  },
+  "[\"Birch\", \"Neha Joshi\", \"r1432dd3wes\"]": {
+    "status": "done",
+    "reply": "I have successfully cancelled the meeting in Jack Sparrow from 15:00 to 16:00 today.",
+    "booking": {
+      "id": "e2817966",
+      "num_people": 5,
+      "date": "2026-12-30",
+      "time": "15:00",
+      "end_time": "16:00",
+      "room": "JACK SPARROW",
+      "created_by": "Neha Joshi",
+      "company": "Birch"
+    }
+  },
+  "[\"Birch\", \"Neha Joshi\", \"r14312d3wes\"]": {
+    "status": "done",
+    "reply": "Your create request was completed.",
+    "booking": {
+      "id": "eab24f39",
+      "num_people": 12,
+      "date": "2027-01-04",
+      "time": "15:00",
+      "end_time": "16:00",
+      "room": "JACK SPARROW",
+      "created_by": "Neha Joshi",
+      "company": "Birch"
+    }
+  },
+  "[\"Birch\", \"Neha Joshi\", \"r14313453wes\"]": {
+    "status": "done",
+    "reply": "I have successfully updated the meeting scheduled for 3 PM (Jack Sparrow room, Jan 4, 2027) to start at 4 PM (16:00) and end at 5 PM (17:00).",
+    "booking": {
+      "id": "eab24f39",
+      "num_people": 12,
+      "date": "2027-01-04",
+      "time": "16:00",
+      "end_time": "17:00",
+      "room": "JACK SPARROW",
+      "created_by": "Neha Joshi",
+      "company": "Birch"
+    }
+  },
+  "[\"Birch\", \"Neha Joshi\", \"r1431453wes\"]": {
+    "status": "done",
+    "reply": "There is 1 meeting scheduled for Monday (January 4, 2027) in room JACK SPARROW from 16:00 to 17:00 for 12 people.",
+    "booking": null
+  }
+}
