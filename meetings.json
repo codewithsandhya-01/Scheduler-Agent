@@ -1,0 +1,22 @@
+{
+  "00d575b3": {
+    "id": "00d575b3",
+    "num_people": 5,
+    "date": "2026-12-31",
+    "time": "16:00",
+    "room": "A1",
+    "created_by": "Aarav Sharma",
+    "company": "Alder",
+    "end_time": "18:00"
+  },
+  "eab24f39": {
+    "id": "eab24f39",
+    "num_people": 12,
+    "date": "2027-01-04",
+    "time": "16:00",
+    "end_time": "17:00",
+    "room": "JACK SPARROW",
+    "created_by": "Neha Joshi",
+    "company": "Birch"
+  }
+}
