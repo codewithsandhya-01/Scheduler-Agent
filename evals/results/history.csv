@@ -1,0 +1,9 @@
+run,label,model,only,passed,failed,not_graded,score,newly_failing
+20261230-203039,baseline,gemini-3.5-flash-lite,all,52,4,0,92.9,
+20261230-213039,added fallback model,gemini-3.5-flash-lite,tool,21,1,0,95.5,
+20261231-082532,past slots blocked in code,gemini-3.5-flash-lite,tool,30,0,0,100.0,
+20261231-082844,chat and reset endpoints,gemini-3.5-flash-lite,tool,30,0,0,100.0,
+20261231-083300,"10 cases: happy, negative, edge",gemini-3.5-flash-lite,all,8,2,0,80.0,change_start_keeps_length
+20261231-083325,tool says length is kept,gemini-3.5-flash-lite,change_start_keeps_length,1,0,0,100.0,
+20261231-083342,tool says length is kept,gemini-3.5-flash-lite,change_start_keeps_length,1,0,0,100.0,
+20261231-083534,"10 cases, tool says length is kept",gemini-3.5-flash-lite,all,9,1,0,90.0,

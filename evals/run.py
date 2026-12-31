@@ -2,10 +2,11 @@
 
     python evals/run.py                 all cases
     python evals/run.py --only tool     booking rules only (fast, no Gemini)
-    python evals/run.py --only smoke    one tag; a case id or "agent" works too
+    python evals/run.py --only happy    one tag: happy, negative or edge; a case id works too
 
 Cases are in golden.jsonl. Each starts from seed.json, as Aarav Sharma of Alder.
 "effect" is how the saved meetings must change; {} means nothing may change.
+The companies, users and rooms are in evals/data, separate from the app's own.
 Runs on a temporary copy of the app, so your real meetings are never touched.
 """
 import argparse
@@ -54,10 +55,10 @@ async def check_agent(api, case) -> list[str]:
     """Send the messages and check each answer."""
     problems = []
     for i, turn in enumerate(case["turns"], 1):
-        person = ME | {"user": case.get("user", ME["user"])}
-        req_id = f"{case['id']}-{turn.get('req_id', i)}"
-        answer = await api.run_agent(
-            api.AgentRequest(**person, req_id=req_id, date_time=NOW, message=turn["message"])
+        person = {field: case.get(field, ME[field]) for field in ME}
+        request_id = f"{case['id']}-{turn.get('request_id', i)}"
+        answer = await api.chat(
+            api.AgentRequest(**person, request_id=request_id, now=NOW, message=turn["message"])
         )
         reply = answer.reply.lower()
         ok = (
@@ -74,11 +75,12 @@ async def check_tool(api, case) -> list[str]:
     """Call one tool directly and check its error."""
     session = api.app.state.session
     if "message" in case:  # also checks that the values come from the user's message
-        request = api.AgentRequest(**ME, req_id="1", date_time=NOW, message=case["message"])
+        request = api.AgentRequest(**ME, request_id="1", now=NOW, message=case["message"])
         output, _ = await api.run_tool(session, request, case["tool"], case["args"], case["message"])
         error = output.get("error", "")
     else:
-        result = await session.call_tool(case["tool"], case["args"] | ME)
+        now = {} if case["tool"] == "cancel_meeting" else {"now": NOW}
+        result = await session.call_tool(case["tool"], case["args"] | ME | now)
         error = result.content[0].text if result.is_error else ""
     expected = case["error"] or ""
     ok = expected.lower() in error.lower() if expected else not error
@@ -89,10 +91,11 @@ def check_saved(case, seed, saved) -> list[str]:
     """Compare the saved meetings with the seed plus the expected effect."""
     expected, effect = dict(seed), case["effect"]
     if "create" in effect:
-        expected["new"] = effect["create"] | {"company": ME["company"], "created_by": ME["user"]}
+        expected["new"] = effect["create"] | {"company": ME["company"], "created_by": ME["user"], "status": "booked"}
     for meeting_id, fields in effect.get("change", {}).items():
         expected[meeting_id] = expected[meeting_id] | fields
-    expected.pop(effect.get("cancel"), None)
+    if "cancel" in effect:
+        expected[effect["cancel"]] = expected[effect["cancel"]] | {"status": "cancelled"}
 
     def comparable(meetings):  # new ids are random, so ignore ids
         return sorted(str(sorted((k, v) for k, v in m.items() if k != "id")) for m in meetings.values())
@@ -178,12 +181,15 @@ async def main():
     load_dotenv(HERE.parent / ".env")
     os.environ.setdefault("GEMINI_API_KEY", "not-needed-for-tool-cases")
     with tempfile.TemporaryDirectory() as folder:
-        for name in ("api.py", "meetings_server.py", "companies.json", "users.json"):
+        for name in ("api.py", "meetings_server.py"):
             shutil.copy(HERE.parent / name, folder)
+        for name in ("companies.json", "users.json", "rooms.json"):
+            shutil.copy(HERE / "data" / name, folder)
         sys.path.insert(0, folder)
         import api  # the temporary copy
 
         api.MODEL = args.model or api.MODEL
+        api.FALLBACK_MODEL = api.MODEL  # so a score never mixes two models
         async with api.lifespan(api.app):
             api.app.state.gemini = slow_gemini()
             results = [await run_case(api, case, seed) for case in cases]

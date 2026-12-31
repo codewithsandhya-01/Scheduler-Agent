@@ -1,0 +1,12 @@
+{
+  "U001": { "id": "U001", "name": "Aarav Sharma", "email": "aarav.sharma@alder.example", "role": "Manager", "company_id": "C001" },
+  "U002": { "id": "U002", "name": "Priya Nair", "email": "priya.nair@alder.example", "role": "Software Engineer", "company_id": "C001" },
+  "U003": { "id": "U003", "name": "Rohan Mehta", "email": "rohan.mehta@alder.example", "role": "Designer", "company_id": "C001" },
+  "U004": { "id": "U004", "name": "Sneha Iyer", "email": "sneha.iyer@alder.example", "role": "HR Executive", "company_id": "C001" },
+  "U005": { "id": "U005", "name": "Vikram Singh", "email": "vikram.singh@alder.example", "role": "Sales Executive", "company_id": "C001" },
+  "U006": { "id": "U006", "name": "Ananya Gupta", "email": "ananya.gupta@birch.example", "role": "Manager", "company_id": "C002" },
+  "U007": { "id": "U007", "name": "Karan Patel", "email": "karan.patel@birch.example", "role": "Software Engineer", "company_id": "C002" },
+  "U008": { "id": "U008", "name": "Meera Reddy", "email": "meera.reddy@birch.example", "role": "Data Analyst", "company_id": "C002" },
+  "U009": { "id": "U009", "name": "Arjun Das", "email": "arjun.das@birch.example", "role": "Accountant", "company_id": "C002" },
+  "U010": { "id": "U010", "name": "Neha Joshi", "email": "neha.joshi@birch.example", "role": "Marketing Executive", "company_id": "C002" }
+}

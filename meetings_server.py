@@ -8,7 +8,7 @@ from typing import Annotated
 from filelock import FileLock
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from pydantic import Field
+from pydantic import Field, NaiveDatetime
 
 # Booking rules, in minutes after midnight
 OPEN, CLOSE = 9 * 60, 18 * 60
@@ -30,6 +30,8 @@ EndTime = Annotated[
     Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$", description="End time, 24-hour HH:MM, e.g. 16:00"),
 ]
 Room = Annotated[str, Field(min_length=1, description="Room name without the word 'room', e.g. A1")]
+
+Now = Annotated[NaiveDatetime, Field(description="The user's current local time")]
 
 
 def load() -> dict:
@@ -54,7 +56,9 @@ def clean_room(room: str) -> str:
     return " ".join(room.upper().split()).removeprefix("ROOM ")
 
 
-def check_rules(meetings: dict, new: dict) -> None:
+def check_rules(meetings: dict, new: dict, now: dt.datetime) -> None:
+    if dt.datetime.fromisoformat(f"{new['date']}T{new['time']}") < now.replace(second=0, microsecond=0):
+        raise ToolError("Booking a time in the past is not allowed")
     rooms = json.loads(ROOMS.read_text()).get(new["company"], [])
     if new["room"] not in map(clean_room, rooms):
         raise ToolError(f"There is no room {new['room']}. The rooms are: {', '.join(rooms)}")
@@ -105,8 +109,9 @@ async def create_meeting(
     time: Time,
     end_time: EndTime,
     room: Room,
+    now: Now,
 ) -> dict:
-    """Book a room for up to 2 hours. All fields are required."""
+    """Book a room. All fields are required."""
     with LOCK:
         meetings = load()
         meeting = {
@@ -120,7 +125,7 @@ async def create_meeting(
             "company": company,
             "status": "booked",
         }
-        check_rules(meetings, meeting)
+        check_rules(meetings, meeting, now)
         meetings[meeting["id"]] = meeting
         save(meetings)
         return meeting
@@ -131,13 +136,17 @@ async def change_meeting(
     company: str,
     user: str,
     meeting_id: str,
+    now: Now,
     num_people: People | None = None,
     date: Date | None = None,
     time: Time | None = None,
     end_time: EndTime | None = None,
     room: Room | None = None,
 ) -> dict:
-    """Change a meeting. Pass only the fields to update. Get the id from list_meetings."""
+    """Change a meeting. Pass only the fields to update. Get the id from list_meetings.
+
+    With a new start time and no end time, the meeting keeps its length.
+    """
     with LOCK:
         meetings = load()
         changes = {
@@ -152,7 +161,7 @@ async def change_meeting(
             end = minutes(time) + minutes(meeting["end_time"]) - minutes(meeting["time"])
             changes["end_time"] = f"{end // 60:02}:{end % 60:02}"
         meeting = meeting | {k: v for k, v in changes.items() if v is not None}
-        check_rules(meetings, meeting)
+        check_rules(meetings, meeting, now)
         meetings[meeting_id] = meeting
         save(meetings)
         return meeting

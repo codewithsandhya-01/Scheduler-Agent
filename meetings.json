@@ -7,7 +7,8 @@
     "room": "A1",
     "created_by": "Aarav Sharma",
     "company": "Alder",
-    "end_time": "18:00"
+    "end_time": "17:00",
+    "status": "booked"
   },
   "eab24f39": {
     "id": "eab24f39",
@@ -17,6 +18,29 @@
     "end_time": "17:00",
     "room": "JACK SPARROW",
     "created_by": "Neha Joshi",
-    "company": "Birch"
+    "company": "Birch",
+    "status": "booked"
+  },
+  "8c0e0234": {
+    "id": "8c0e0234",
+    "num_people": 3,
+    "date": "2026-12-31",
+    "time": "13:00",
+    "end_time": "14:00",
+    "room": "JACK SPARROW",
+    "created_by": "Arjun Das",
+    "company": "Birch",
+    "status": "booked"
+  },
+  "b8019e2e": {
+    "id": "b8019e2e",
+    "num_people": 3,
+    "date": "2026-12-31",
+    "time": "15:00",
+    "end_time": "16:00",
+    "room": "JACK SPARROW",
+    "created_by": "Arjun Das",
+    "company": "Birch",
+    "status": "booked"
   }
 }

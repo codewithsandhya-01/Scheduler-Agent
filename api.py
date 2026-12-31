@@ -18,22 +18,26 @@ from mcp.client.stdio import stdio_client
 from pydantic import BaseModel, Field, NaiveDatetime
 
 from dotenv import load_dotenv
+
+import meetings_server
+
 load_dotenv()
 
 MODEL = "gemini-3.5-flash-lite"
 FALLBACK_MODEL = "gemini-3.1-flash-lite"  # used when MODEL fails
 FOLDER = Path(__file__).parent
 REQUESTS = FOLDER / "requests.json"
+STARTING = FOLDER / "starting_meetings.json"  # the bookings that /reset restores
 FIELDS = ("num_people", "date", "time", "end_time", "room")  # values that must come from the user
 
 Text = Annotated[str, Field(min_length=1)]
 
 
 class AgentRequest(BaseModel):
-    req_id: Text  # new for every message; the same req_id returns the first answer again
+    request_id: Text  # new for every message; the same request_id returns the first answer again
     company: Text
     user: Text
-    date_time: NaiveDatetime  # the user's current local time, e.g. 2026-12-30T12:59
+    now: NaiveDatetime  # the user's current local time, e.g. 2026-12-30T12:59
     message: Text
 
 
@@ -54,17 +58,23 @@ pending: dict[tuple, list] = {}  # conversations waiting for the user's answer
 
 def save_answer(key: str, answer: AgentResponse) -> None:
     answers[key] = answer.model_dump()
+    write_answers()
+
+
+def write_answers() -> None:
     tmp = REQUESTS.with_suffix(".tmp")
     tmp.write_text(json.dumps(answers, indent=2), encoding="utf-8")
     os.replace(tmp, REQUESTS)
 
 
-def is_employee(company: str, user: str) -> bool:
+def find_company(company: str, user: str) -> str | None:
+    """The company's name as we store it ('alder' gives 'Alder'), if the user works there."""
     companies = read_json(FOLDER / "companies.json")
-    users = read_json(FOLDER / "users.json").values()
-    return any(
-        u["name"] == user and companies[u["company_id"]]["name"] == company for u in users
-    )
+    for u in read_json(FOLDER / "users.json").values():
+        name = companies[u["company_id"]]["name"]
+        if u["name"] == user and name.lower() == company.strip().lower():
+            return name
+    return None
 
 
 # Gemini must call this tool to end its turn, so we always get a status and a reply.
@@ -85,30 +95,25 @@ FINISH = types.FunctionDeclaration(
 def instructions(req: AgentRequest) -> str:
     rooms = ", ".join(read_json(FOLDER / "rooms.json").get(req.company, []))
     return f"""You are a scheduler agent that manages room bookings for {req.user} from {req.company}.
-The user's current local time is {req.date_time:%A, %Y-%m-%d %H:%M}.
-- Use the tools for every request. Never make up meetings or ids.
+The user's current local time is {req.now:%A, %Y-%m-%d %H:%M}.
+The rooms of {req.company} are: {rooms}. List these names when you ask for a room.
+- Use the tools for every request. Never make up meetings.
+- The tools check the booking rules. If a tool returns an error, explain it to the user.
 - Before changing or cancelling, call list_meetings to find the id.
-- To book you need: number of people, date, start time, end time (or duration) and room.
-  Never guess or assume a value, and never pick one for the user. Ask for everything that is missing or unclear,
-  including am or pm. In quotes, copy the user's exact words for each value.
+- Ask for everything that is missing or unclear, including am or pm.
+  In quotes, copy the user's exact words for each value.
 - If the latest message starts a new request, do not reuse values from the older one.
-- The only rooms {req.company} can book are: {rooms}. If the user gives no room or another
-  room, tell them these names and ask. Never choose one for them.
-- Rooms are open Monday to Friday, 09:00 to 18:00. A booking can be shorter than
-  2 hours but never longer. If the user asks for more, tell them the limit and ask again.
-  If they give no end time or duration, ask. Do not assume 2 hours.
-- Only one booking can be created, changed or cancelled per message.
 - End every turn by calling finish with one of these statuses:
   done: you did what the user asked, or answered their question about meetings.
-  needs_information: something is missing or unclear, several meetings match, or the room
-  is not available at that time. Ask the user in the reply.
-  refused: the request is not about meetings, is in the past, or is not allowed."""
+  needs_information: something is missing or unclear, several meetings match, or the user
+  needs to pick another room or time. Ask the user in the reply.
+  refused: the request is not about meetings, or a tool says it is not allowed."""
 
 
 def declaration(tool) -> types.FunctionDeclaration:
-    """Describe an MCP tool to Gemini: hide company and user, and ask for quotes."""
+    """Describe an MCP tool to Gemini: hide company, user and now, and ask for quotes."""
     schema = copy.deepcopy(tool.input_schema)
-    for field in ("company", "user"):
+    for field in ("company", "user", "now"):
         schema["properties"].pop(field, None)
         if field in schema.get("required", []):
             schema["required"].remove(field)
@@ -153,6 +158,8 @@ async def run_tool(session, req: AgentRequest, name: str, args: dict, user_text:
         if bad := not_from_user(name, args, user_text):
             return {"error": f"The user did not give: {', '.join(bad)}. Ask, do not guess."}, None
         args["user"] = req.user
+        if name != "cancel_meeting":
+            args["now"] = req.now.isoformat()  # to reject slots in the past
     args["company"] = req.company  # always from the request, never from Gemini
 
     result = await session.call_tool(name, args)
@@ -240,7 +247,7 @@ async def handle(req: AgentRequest, key: str) -> AgentResponse:
         answer = await ask_agent(req, key)
     except Exception:
         if key not in answers:
-            raise  # nothing was changed, so the same req_id can be tried again
+            raise  # nothing was changed, so the same request_id can be tried again
         pending.pop((req.company, req.user), None)
         return AgentResponse(**answers[key])
     save_answer(key, answer)
@@ -269,17 +276,33 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Scheduler agent", lifespan=lifespan)
 
 
-@app.post("/agent")
-async def run_agent(req: AgentRequest) -> AgentResponse:
-    if not is_employee(req.company, req.user):
+@app.post("/chat")
+async def chat(req: AgentRequest) -> AgentResponse:
+    company = find_company(req.company, req.user)
+    if not company:
         return AgentResponse(status="refused", reply="Unknown user or company.")
-    key = json.dumps([req.company, req.user, req.req_id])
+    req = req.model_copy(update={"company": company})  # one spelling from here on
+    key = json.dumps([req.company, req.user, req.request_id])
     if key in answers and key not in running:
         return AgentResponse(**answers[key])
     if key not in running:
         running[key] = asyncio.create_task(handle(req, key))
         running[key].add_done_callback(lambda _: running.pop(key, None))
     return await asyncio.shield(running[key])  # duplicates wait for the first one
+
+
+@app.post("/reset")
+async def reset() -> dict:
+    """Restore the starting bookings and forget all conversations and saved answers."""
+    starting = json.loads(STARTING.read_text(encoding="utf-8"))
+    while running:  # let current requests finish, so none can book after the reset
+        await asyncio.gather(*running.values(), return_exceptions=True)
+    with meetings_server.LOCK:
+        meetings_server.save(starting)
+    pending.clear()
+    answers.clear()
+    write_answers()
+    return {"status": "ok"}
 
 
 if __name__ == "__main__":

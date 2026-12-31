@@ -4,7 +4,7 @@ from datetime import datetime
 
 import httpx2
 
-URL = "http://127.0.0.1:8000/agent"
+URL = "http://127.0.0.1:8000/chat"
 
 company = input("Company: ").strip()
 user = input("Your name: ").strip()
@@ -14,10 +14,10 @@ while (text := input("\nYou: ").strip()) != "exit":
     if not text:
         continue
     response = httpx2.post(URL, timeout=120, json={
-        "req_id": uuid.uuid4().hex,
+        "request_id": uuid.uuid4().hex,
         "company": company,
         "user": user,
-        "date_time": datetime.now().strftime("%Y-%m-%dT%H:%M"),
+        "now": datetime.now().strftime("%Y-%m-%dT%H:%M"),
         "message": text,
     })
     answer = response.json()

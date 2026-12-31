@@ -1,0 +1,35 @@
+{
+  "00d575b3": {
+    "id": "00d575b3",
+    "num_people": 5,
+    "date": "2026-12-31",
+    "time": "16:00",
+    "room": "A1",
+    "created_by": "Aarav Sharma",
+    "company": "Alder",
+    "end_time": "18:00",
+    "status": "booked"
+  },
+  "2eb00a79": {
+    "id": "2eb00a79",
+    "num_people": 4,
+    "date": "2026-12-30",
+    "time": "17:00",
+    "end_time": "18:00",
+    "room": "JACK SPARROW",
+    "created_by": "Neha Joshi",
+    "company": "Birch",
+    "status": "booked"
+  },
+  "ccc69e37": {
+    "id": "ccc69e37",
+    "num_people": 4,
+    "date": "2026-12-30",
+    "time": "17:00",
+    "end_time": "18:00",
+    "room": "CALYPSO",
+    "created_by": "Neha Joshi",
+    "company": "Birch",
+    "status": "cancelled"
+  }
+}

@@ -3,5 +3,5 @@ google-genai>=3,<4
 python-dotenv
 fastapi 
 uvicorn
-httpx
+httpx2
 filelock
